@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <title>10-Challenge Verification Suite</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      max-width: 720px;
+      margin: 24px auto;
+      padding: 0 16px;
+      background: #f6f8fb;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .tabs button {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .tabs button.active {
+      background: #4f46e5;
+      color: #fff;
+      border-color: #4f46e5;
+    }
+
+    .card {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    #status {
+      margin-top: 14px;
+      font-weight: 700;
+      color: #b91c1c;
+    }
+
+    #status.ok {
+      color: #15803d;
+    }
+
+    .grid-wrap {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .grid-tile {
+      width: 100px;
+      height: 100px;
+      border: 2px solid #cbd5e1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .grid-tile.selected {
+      border-color: #4f46e5;
+      background: #eef2ff;
+    }
+
+    canvas {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      display: block;
+      margin: 8px 0;
+    }
+
+    input[type="text"] {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      width: 220px;
+    }
+
+    .submit-btn {
+      margin-top: 10px;
+      padding: 8px 16px;
+      background: #4f46e5;
+      color: #fff;
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <h2>10-Challenge Verification Harness</h2>
+  <div class="tabs" id="tab-bar"></div>
+  <div id="stage-host"></div>
+  <div id="status">Waiting...</div>
+  <script>
+    const TYPES = ["checkbox", "text", "math", "grid", "slider", "rotate", "hold", "audio", "pow", "invisible"];
+    const tabBar = document.getElementById("tab-bar");
+    const host = document.getElementById("stage-host");
+    const statusEl = document.getElementById("status");
+    const setOk = m => { statusEl.textContent = m; statusEl.className = "ok"; };
+    const setFail = m => { statusEl.textContent = m; statusEl.className = ""; };
+
+    function renderChallenge(type) {
+      statusEl.className = ""; statusEl.textContent = "Pending: " + type;
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.type === type));
+
+      if (type === "checkbox") {
+        host.innerHTML = '<div class="card" id="captcha-container" data-captcha-type="checkbox"><label><input id="checkbox-trigger" type="checkbox"> I am human</label></div>';
+        document.getElementById("checkbox-trigger").addEventListener("change", e => { if (e.target.checked) setOk("PASSED: checkbox"); });
+      }
+      if (type === "text") {
+        const code = "K7M9P";
+        host.innerHTML = '<div class="card" id="captcha-container" data-captcha-type="text"><p id="captcha-question">Enter the 5 characters shown</p><canvas id="txt-cv" width="220" height="64"></canvas><input id="txt-in" type="text" autocomplete="off"><button class="submit-btn" id="submit-btn" type="button">Verify</button></div>';
+        const ctx = document.getElementById("txt-cv").getContext("2d");
+        ctx.fillStyle = "#f1f5f9"; ctx.fillRect(0, 0, 220, 64);
+        ctx.fillStyle = "#1e293b"; ctx.font = "bold 30px monospace"; ctx.fillText(code, 42, 42);
+        document.getElementById("submit-btn").onclick = () => document.getElementById("txt-in").value.trim().toUpperCase() === code ? setOk("PASSED: text") : setFail("Verification failed");
+      }
+      if (type === "math") {
+        host.innerHTML = '<div class="card" id="captcha-container" data-captcha-type="math"><p id="captcha-question">Solve: 17 + 8 =</p><canvas id="math-cv" width="220" height="60"></canvas><input id="math-in" type="text" autocomplete="off"><button class="submit-btn" id="submit-btn" type="button">Verify</button></div>';
+        const ctx = document.getElementById("math-cv").getContext("2d");
+        ctx.fillStyle = "#f1f5f9"; ctx.fillRect(0, 0, 220, 60);
+        ctx.fillStyle = "#0f172a"; ctx.font = "bold 28px sans-serif"; ctx.fillText("17 + 8 =", 40, 40);
+        document.getElementById("submit-btn").onclick = () => document.getElementById("math-in").value.trim() === "25" ? setOk("PASSED: math") : setFail("Verification failed");
+      }
+      if (type === "grid") {
+        host.innerHTML = '<div class="card" id="captcha-container" data-captcha-type="grid"><p id="captcha-question">Select all squares with red circles</p><div class="grid-wrap" id="grid-wrap"></div><button class="submit-btn" id="submit-btn" type="button">Verify</button></div>';
+        const wrap = document.getElementById("grid-wrap"), targets = new Set([1, 4, 7]);
+        for (let i = 0; i < 9; i++) {
+          const tile = document.createElement("div"); tile.className = "grid-tile"; tile.dataset.index = String(i);
+          const cv = document.createElement("canvas"); cv.width = 90; cv.height = 90; const ctx = cv.getContext("2d");
+          ctx.fillStyle = "#f8fafc"; ctx.fillRect(0, 0, 90, 90);
+          if (targets.has(i)) { ctx.fillStyle = "#dc2626"; ctx.beginPath(); ctx.arc(45, 45, 24, 0, Math.PI * 2); ctx.fill(); }
+          else { ctx.fillStyle = "#2563eb"; ctx.fillRect(25, 25, 40, 40); }
+          tile.appendChild(cv); tile.onclick = () => tile.classList.toggle("selected"); wrap.appendChild(tile);
+        }
+        document.getElementById("submit-btn").onclick = () => {
+          const picked = Array.from(wrap.querySelectorAll(".grid-tile.selected")).map(el => Number(el.dataset.index));
+          picked.length === targets.size && picked.every(idx => targets.has(idx)) ? setOk("PASSED: grid") : setFail("Verification failed");
+        };
+      }
+      if (type === "slider") {
+        const targetPos = 180;
+        host.innerHTML = '<div class="card" id="captcha-container" data-captcha-type="slider"><p>Slide piece into target slot</p><canvas class="jigsaw-stage" id="slider-cv" width="280" height="90"></canvas><input id="slider-in" type="range" min="0" max="240" value="0" style="width:280px"><button class="submit-btn" id="submit-btn" type="button">Verify</button></div>';
+        const ctx = document.getElementById("slider-cv").getContext("2d"), slider = document.getElementById("slider-in");
+        const drawSlider = val => { ctx.fillStyle = "#e2e8f0"; ctx.fillRect(0, 0, 280, 90); ctx.fillStyle = "#64748b"; ctx.fillRect(targetPos, 25, 40, 40); ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2; ctx.strokeRect(targetPos, 25, 40, 40); ctx.fillStyle = "#4f46e5"; ctx.fillRect(Number(val), 25, 40, 40); };
+        drawSlider(0); slider.oninput = () => drawSlider(slider.value);
+        document.getElementById("submit-btn").onclick = () => Math.abs(Number(slider.value) - targetPos) <= 14 ? setOk("PASSED: slider") : setFail("Verification failed");
+      }
+      if (type === "rotate") {
+        let angle = 90;
+        host.innerHTML = '<div class="card" id="captcha-container" data-captcha-type="rotate"><p>Rotate arrow upright</p><canvas id="rot-cv" width="140" height="140"></canvas><button id="rot-btn" type="button">Rotate +45°</button><button class="submit-btn" id="submit-btn" type="button">Verify</button></div>';
+        const ctx = document.getElementById("rot-cv").getContext("2d");
+        const drawArrow = () => { ctx.clearRect(0, 0, 140, 140); ctx.save(); ctx.translate(70, 70); ctx.rotate((angle * Math.PI) / 180); ctx.fillStyle = "#16a34a"; ctx.beginPath(); ctx.moveTo(0, -45); ctx.lineTo(25, 25); ctx.lineTo(0, 10); ctx.lineTo(-25, 25); ctx.closePath(); ctx.fill(); ctx.restore(); };
+        drawArrow();
+        document.getElementById("rot-btn").onclick = () => { angle = (angle + 45) % 360; drawArrow(); };
+        document.getElementById("submit-btn").onclick = () => angle === 0 ? setOk("PASSED: rotate") : setFail("Verification failed");
+      }
+      if (type === "hold") {
+        host.innerHTML = '<div class="card" id="captcha-container" data-captcha-type="hold"><button class="hold-btn" id="hold-btn" type="button">Press and Hold</button></div>';
+        const btn = document.getElementById("hold-btn"); let timer = null;
+        btn.onmousedown = () => { timer = setTimeout(() => { btn.classList.add("verified"); btn.textContent = "Verified"; setOk("PASSED: hold"); }, 1200); };
+        btn.onmouseup = () => clearTimeout(timer);
+      }
+      if (type === "audio") {
+        host.innerHTML = '<div class="card" id="captcha-container" data-captcha-type="audio" data-audio-code="4921"><button id="play-btn" type="button">Play Audio</button><input id="aud-in" type="text" autocomplete="off"><button class="submit-btn" id="submit-btn" type="button">Verify</button></div>';
+        document.getElementById("submit-btn").onclick = () => document.getElementById("aud-in").value.trim() === "4921" ? setOk("PASSED: audio") : setFail("Verification failed");
+      }
+      if (type === "pow") {
+        host.innerHTML = '<div class="card" id="captcha-container" data-captcha-type="pow"><p>Proof-of-Work integrity check</p></div>';
+        setTimeout(() => setOk("PASSED: pow"), 700);
+      }
+      if (type === "invisible") {
+        host.innerHTML = '<div class="card" id="captcha-container" data-captcha-type="invisible"><p>Invisible session check</p></div>';
+        setTimeout(() => setOk("PASSED: invisible"), 700);
+      }
+    }
+
+    TYPES.forEach(t => { const btn = document.createElement("button"); btn.textContent = t; btn.dataset.type = t; btn.onclick = () => renderChallenge(t); tabBar.appendChild(btn); });
+    renderChallenge(new URLSearchParams(location.search).get("type") || "checkbox");
+  </script>
+</body>
+
+</html>
