@@ -1,0 +1,46 @@
+{
+    "manifest_version":  3,
+    "name":  "VisionFlow UI Verification Engine",
+    "version":  "3.0.0",
+    "description":  "Headless background VLM + OpenCV challenge processor driven by Python SDK.",
+    "permissions":  [
+                        "activeTab",
+                        "debugger",
+                        "scripting",
+                        "tabs",
+                        "webNavigation"
+                    ],
+    "host_permissions":  [
+                             "\u003call_urls\u003e"
+                         ],
+    "background":  {
+                       "service_worker":  "background.js"
+                   },
+    "content_scripts":  [
+                            {
+                                "matches":  [
+                                                "\u003call_urls\u003e"
+                                            ],
+                                "js":  [
+                                           "speech_hook.js"
+                                       ],
+                                "world":  "MAIN",
+                                "run_at":  "document_start",
+                                "all_frames":  true
+                            },
+                            {
+                                "matches":  [
+                                                "\u003call_urls\u003e"
+                                            ],
+                                "js":  [
+                                           "content.js"
+                                       ],
+                                "run_at":  "document_idle",
+                                "all_frames":  true
+                            }
+                        ],
+    "action":  {
+                   "default_title":  "VisionFlow Status",
+                   "default_popup":  "popup.html"
+               }
+}

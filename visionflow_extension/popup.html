@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body {
+      width: 240px;
+      margin: 0;
+      padding: 12px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #111827;
+      color: #f3f4f6;
+      font-size: 13px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .title {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .ok { background: #065f46; color: #6ee7b7; }
+    .off { background: #7f1d1d; color: #fca5a5; }
+    .warn { background: #78350f; color: #fcd34d; }
+    button {
+      width: 100%;
+      padding: 7px;
+      border: 0;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #2563eb;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="title">VisionFlow Status</div>
+  <div class="row">
+    <span>Server (8765)</span>
+    <span id="serverStatus" class="badge warn">Checking</span>
+  </div>
+  <div class="row">
+    <span>Auto-Solve</span>
+    <span id="activeStatus" class="badge ok">Active</span>
+  </div>
+  <button id="toggleBtn">Disable Auto-Solve</button>
+  <script src="popup.js"></script>
+</body>
+</html>
